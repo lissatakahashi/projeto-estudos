@@ -87,6 +87,7 @@ AS $$
 DECLARE
     v_user_id UUID := auth.uid();
     v_reward INTEGER;
+    v_coins_per_completed_session CONSTANT INTEGER := 5;
     v_transaction_id UUID;
     v_new_balance INTEGER;
     v_session_owner UUID;
@@ -107,7 +108,7 @@ BEGIN
         RETURN;
     END IF;
 
-    v_reward := FLOOR(GREATEST(p_planned_duration_seconds, 0) / 300.0)::INTEGER;
+    v_reward := v_coins_per_completed_session;
 
     IF v_reward <= 0 THEN
         RETURN QUERY SELECT FALSE, 0, COALESCE((SELECT "balance" FROM public.wallets WHERE "userId" = v_user_id), 0), NULL::UUID;

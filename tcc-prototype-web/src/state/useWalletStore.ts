@@ -20,6 +20,8 @@ type WalletState = {
   setBalance: (balance: number) => void;
 };
 
+let walletLoadRequestId = 0;
+
 export const useWalletStore = create<WalletState>((set, get) => ({
   userId: null,
   balance: 0,
@@ -28,6 +30,7 @@ export const useWalletStore = create<WalletState>((set, get) => ({
   error: null,
 
   setUserId: (userId) => {
+    walletLoadRequestId += 1;
     set({ userId });
     if (!userId) {
       set({ balance: 0, transactions: [], error: null, loading: false });
@@ -40,12 +43,17 @@ export const useWalletStore = create<WalletState>((set, get) => ({
     const { userId } = get();
     if (!userId) return;
 
+    const requestId = ++walletLoadRequestId;
     set({ loading: true, error: null });
 
     const [walletResult, txResult] = await Promise.all([
       getWalletByUserId(userId),
       listWalletTransactions(userId, 30),
     ]);
+
+    if (requestId !== walletLoadRequestId || get().userId !== userId) {
+      return;
+    }
 
     if (walletResult.error) {
       set({ loading: false, error: walletResult.error.message });

@@ -75,6 +75,7 @@ const PomodoroPage: React.FC = () => {
   const settingsSaving = usePomodoroStore((s) => s.settingsSaving);
   const settingsError = usePomodoroStore((s) => s.settingsError);
   const settingsSuccessMessage = usePomodoroStore((s) => s.settingsSuccessMessage);
+  const completionFeedback = usePomodoroStore((s) => s.completionFeedback);
   const completedFocusSessionsCount = usePomodoroStore((s) => s.completedFocusSessionsCount);
   const totalFocusStudySeconds = usePomodoroStore((s) => s.totalFocusStudySeconds);
   const startError = usePomodoroStore((s) => s.startError);
@@ -332,6 +333,7 @@ const PomodoroPage: React.FC = () => {
           {settingsError && <Alert severity="warning">{settingsError}</Alert>}
           {settingsSuccessMessage && <Alert severity="success">{settingsSuccessMessage}</Alert>}
           {startError && <Alert severity="error" onClose={clearStartError}>{startError}</Alert>}
+          {completionFeedback && <Alert severity={completionFeedback.severity}>{completionFeedback.message}</Alert>}
 
           <Box aria-live="polite">
             <Typography

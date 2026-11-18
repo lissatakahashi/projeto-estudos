@@ -419,6 +419,14 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
     set({ completionInFlightPomodoroId: completionSourceId });
 
     try {
+      let authenticatedUserId = s.userId;
+      if (!authenticatedUserId) {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (!authError) {
+          authenticatedUserId = authData.user?.id ?? null;
+        }
+      }
+
       const completionTrigger = opts.completionTrigger ?? 'system';
       const settings = sanitizePomodoroSettings(s.settings);
       const endedAt = new Date().toISOString();
@@ -537,8 +545,8 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
       });
 
       // Sync with Supabase
-      if (s.userId && p.pomodoroId.length > 20) {
-        const recordUpdates = mapPomodoroToRecord(updatedPomodoro, s.userId);
+      if (authenticatedUserId && p.pomodoroId.length > 20) {
+        const recordUpdates = mapPomodoroToRecord(updatedPomodoro, authenticatedUserId);
         await updatePomodoroSupabase(p.pomodoroId, {
           isComplete: completionResolution.status === 'completed',
           endedAt,
@@ -546,11 +554,11 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
         });
       }
 
-      if (p.mode === 'focus' && completionResolution.shouldPersist && s.userId) {
+      if (p.mode === 'focus' && completionResolution.shouldPersist && authenticatedUserId) {
         const focusSequenceIndex = s.cycleState.totalFocusSessionsCompleted + 1;
         const cycleIndex = Math.floor((focusSequenceIndex - 1) / settings.cyclesBeforeLongBreak) + 1;
-        const { data: sessionRow } = await registerFocusSession({
-          userId: s.userId,
+        const { data: sessionRow, error: sessionError } = await registerFocusSession({
+          userId: authenticatedUserId,
           sourcePomodoroId: p.pomodoroId,
           phaseType: p.mode,
           startedAt: p.startedAt ?? endedAt,
@@ -567,7 +575,14 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
           studySubject: p.studySubject,
         });
 
-        if (sessionRow) {
+        if (sessionError) {
+          set({
+            completionFeedback: {
+              severity: 'warning',
+              message: `Sessao concluida, mas nao foi possivel registrar a recompensa. ${sessionError.message}`,
+            },
+          });
+        } else if (sessionRow) {
           if (completionResolution.status === 'completed') {
             void useBadgeStore.getState().evaluateAndGrantBadges('focus_session_completed');
           }
@@ -575,7 +590,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
           const rewardResult = await awardFocusSessionCoins(
             { awardFocusSessionReward },
             {
-              userId: s.userId,
+              userId: authenticatedUserId,
               focusSessionId: sessionRow.sessionId,
               plannedDurationSeconds: p.duration,
               completionStatus: completionResolution.status,
@@ -585,7 +600,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
 
           if (rewardResult.awarded) {
             useWalletStore.getState().setBalance(rewardResult.newBalance);
-            void useWalletStore.getState().loadWallet();
+            await useWalletStore.getState().loadWallet();
 
             const coinsFeedback = resolveFeedbackMessage(
               'coins_earned',
@@ -609,8 +624,37 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
                 message: 'Sessao concluida, mas a recompensa nao foi creditada por erro de integridade.',
               },
             });
+          } else if (rewardResult.reason === 'duplicate') {
+            set({
+              completionFeedback: {
+                severity: 'info',
+                message: 'Esta sessao ja recebeu a recompensa. O saldo foi mantido sem duplicidade.',
+              },
+            });
+            await useWalletStore.getState().refreshBalance();
+          } else if (rewardResult.reason === 'not_eligible') {
+            set({
+              completionFeedback: {
+                severity: 'warning',
+                message: 'A sessao foi registrada, mas nao atende aos criterios para receber moedas.',
+              },
+            });
           }
+        } else {
+          set({
+            completionFeedback: {
+              severity: 'warning',
+              message: 'Sessao concluida, mas nao foi possivel obter o registro para creditar as moedas.',
+            },
+          });
         }
+      } else if (p.mode === 'focus' && completionResolution.shouldCountAsCompletedFocus) {
+        set({
+          completionFeedback: {
+            severity: 'warning',
+            message: 'Sessao concluida localmente, mas e necessario estar autenticado para receber moedas.',
+          },
+        });
       }
 
       if (nextPomodoro && s.userId) {

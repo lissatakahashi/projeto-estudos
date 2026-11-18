@@ -30,6 +30,7 @@ export type RegisterFocusSessionInput = {
 
 export type PomodoroSessionServiceError = {
   message: string;
+  code?: string;
   originalError?: unknown;
 };
 
@@ -58,22 +59,40 @@ export function mapFocusSessionToInsert(input: RegisterFocusSessionInput): Pomod
   };
 }
 
+function isMissingStudyActivityColumnError(error: { code?: string; message?: string }): boolean {
+  return error.code === 'PGRST204'
+    && Boolean(error.message?.includes('studyGoal') || error.message?.includes('studySubject'));
+}
+
 export async function registerFocusSession(
   input: RegisterFocusSessionInput,
 ): Promise<{ data: PomodoroSessionRow | null; error: PomodoroSessionServiceError | null }> {
   try {
     const payload = mapFocusSessionToInsert(input);
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('pomodoroSessions')
       .upsert(payload, { onConflict: 'sourcePomodoroId' })
       .select('*')
       .single();
 
+    if (error && isMissingStudyActivityColumnError(error)) {
+      const { studyGoal: _studyGoal, studySubject: _studySubject, ...compatiblePayload } = payload;
+      ({ data, error } = await supabase
+        .from('pomodoroSessions')
+        .upsert(compatiblePayload, { onConflict: 'sourcePomodoroId' })
+        .select('*')
+        .single());
+    }
+
     if (error) {
       return {
         data: null,
-        error: { message: 'Erro ao registrar sessao Pomodoro.', originalError: error },
+        error: {
+          message: `Erro ao registrar sessao Pomodoro: ${error.message}`,
+          code: error.code,
+          originalError: error,
+        },
       };
     }
 
