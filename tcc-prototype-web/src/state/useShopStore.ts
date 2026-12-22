@@ -63,6 +63,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
   feedback: null,
 
   setUserId: (userId) => {
+    // O catálogo é público; inventário e atualizações em tempo real são privados.
     set({ userId, error: null });
     refreshInventoryRealtimeSubscription(userId);
 
@@ -100,6 +101,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
 
     set({ loadingInventory: true, inventoryStatus: 'loading', error: null });
 
+    // O caso de uso concentra a leitura e normaliza os estados de carregamento.
     const result = await fetchUserInventory(
       {
         listUserInventory,
@@ -129,6 +131,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
       };
     }
 
+    // Evita compras duplicadas enquanto a operação assíncrona está pendente.
     set((state) => ({
       pendingPurchaseByItemId: {
         ...state.pendingPurchaseByItemId,
@@ -158,6 +161,7 @@ export const useShopStore = create<ShopState>((set, get) => ({
     });
 
     if (result.purchased) {
+      // Atualiza saldo, inventário e badges para refletir a compra imediatamente.
       useWalletStore.getState().setBalance(result.newBalance);
       void useWalletStore.getState().loadWallet();
       void get().loadInventory();

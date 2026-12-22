@@ -29,6 +29,7 @@ export function useDashboardProgress(userId: string | null): UseDashboardProgres
 
     setState((previous) => ({ ...previous, loading: true, error: null }));
 
+    // Busca dados brutos e deixa o caso de uso montar as métricas do painel.
     const result = await getDashboardRawData(userId);
 
     if (result.error || !result.data) {
@@ -52,6 +53,7 @@ export function useDashboardProgress(userId: string | null): UseDashboardProgres
       return undefined;
     }
 
+    // Qualquer alteração que afete o painel dispara uma nova leitura.
     const channel = supabase
       .channel(`dashboard-progress-${userId}`)
       .on(

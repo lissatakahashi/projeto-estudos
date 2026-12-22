@@ -30,6 +30,7 @@ export const useWalletStore = create<WalletState>((set, get) => ({
   error: null,
 
   setUserId: (userId) => {
+    // O saldo é isolado por usuário e é limpo imediatamente no logout.
     walletLoadRequestId += 1;
     set({ userId });
     if (!userId) {
@@ -46,12 +47,14 @@ export const useWalletStore = create<WalletState>((set, get) => ({
     const requestId = ++walletLoadRequestId;
     set({ loading: true, error: null });
 
+    // Saldo e extrato são carregados juntos para manter o painel consistente.
     const [walletResult, txResult] = await Promise.all([
       getWalletByUserId(userId),
       listWalletTransactions(userId, 30),
     ]);
 
     if (requestId !== walletLoadRequestId || get().userId !== userId) {
+      // Ignora respostas antigas que chegaram depois de uma troca de usuário.
       return;
     }
 

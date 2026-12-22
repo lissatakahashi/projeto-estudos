@@ -46,7 +46,7 @@ import { useWalletStore } from './useWalletStore';
 import { supabase } from '../lib/supabase/client';
 
 const STORAGE_KEY = 'pomodoro_state_v1';
-const LOST_FOCUS_THRESHOLD = 15; // seconds hidden to invalidate a focus block
+const LOST_FOCUS_THRESHOLD = 15; // segundos ocultos para invalidar um bloco de foco
 
 type PomodoroCompletionFeedback = {
   severity: 'success' | 'warning' | 'info';
@@ -77,7 +77,7 @@ type PomodoroStore = {
   startError: string | null;
   schemaVersion: number;
   userId: string | null;
-  // actions
+  // ações
   setUserId: (id: string | null) => void;
   startPomodoro: (opts?: StartPomodoroPayload) => Promise<boolean>;
   tickPomodoro: () => void;
@@ -111,7 +111,7 @@ function saveToStorage(state: Partial<PomodoroStore>) {
         persistedTotalFocusStudySeconds = previousParsed.totalFocusStudySeconds ?? 0;
       }
     } catch {
-      // ignore
+      // ignorar
     }
 
     const payload = JSON.stringify({
@@ -126,7 +126,7 @@ function saveToStorage(state: Partial<PomodoroStore>) {
     });
     localStorage.setItem(STORAGE_KEY, payload);
   } catch {
-    // ignore
+    // ignorar
   }
 }
 
@@ -247,6 +247,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
   userId: null,
 
   setUserId: (id) => {
+    // A troca de usuário recarrega dados privados e evita misturar históricos.
     set({ userId: id });
     void get().loadSettings();
     void get().loadHistory();
@@ -259,6 +260,8 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
       return false;
     }
 
+    // A sessão é criada localmente primeiro para a interface responder sem
+    // depender da latência do Supabase; depois, o registro é sincronizado.
     const settings = sanitizePomodoroSettings(state.settings);
     const targetMode = opts.mode ?? 'focus';
     const startedCycle = startPomodoroCycle(state.cycleState, settings, targetMode);
@@ -314,13 +317,13 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
       settings,
     });
 
-    // Sync with Supabase if logged in
+    // Sincroniza com o Supabase se o usuário estiver autenticado
     const { userId } = state;
     if (userId) {
       const record = mapPomodoroToRecord(p, userId);
       const { data, error } = await createPomodoroSupabase(record);
       if (data && !error) {
-        // Update local pomodoro with the Supabase UUID
+        // Atualiza o Pomodoro local com o UUID do Supabase
         set((state) => ({
           pomodoro: state.pomodoro ? { ...state.pomodoro, pomodoroId: data.pomodoroId } : null
         }));
@@ -335,6 +338,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
     const p = s.pomodoro;
     if (!p || p.status !== 'running') return;
 
+    // O horário final é a fonte de verdade; o intervalo apenas atualiza a UI.
     const nextRemaining = s.phaseEndsAtEpochMs ? getRemainingFromEndsAt(s.phaseEndsAtEpochMs) : p.remaining - 1;
 
     if (nextRemaining <= 0) {
@@ -376,7 +380,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
       settings: s.settings,
     });
 
-    if (s.userId && p.pomodoroId.length > 20) { // Check if it's a UUID
+    if (s.userId && p.pomodoroId.length > 20) { // Verifica se é um UUID
       await updatePomodoroSupabase(p.pomodoroId, { isComplete: false });
     }
   },
@@ -408,6 +412,8 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
     const p = s.pomodoro;
     if (!p || p.status === 'finished') return;
 
+    // A conclusão centraliza histórico, recompensa, feedback e persistência,
+    // evitando que cada tela precise repetir essas regras.
     const completionSourceId = p.pomodoroId;
     if (
       s.completionInFlightPomodoroId === completionSourceId
@@ -544,7 +550,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
         totalFocusStudySeconds,
       });
 
-      // Sync with Supabase
+      // Sincroniza com o Supabase
       if (authenticatedUserId && p.pomodoroId.length > 20) {
         const recordUpdates = mapPomodoroToRecord(updatedPomodoro, authenticatedUserId);
         await updatePomodoroSupabase(p.pomodoroId, {
@@ -686,6 +692,8 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
       return;
     }
 
+    // Sessões invalidadas permanecem no histórico para transparência, mas não
+    // geram moedas nem contam como foco concluído.
     const updated: Pomodoro = {
       ...p,
       isValid: false,
@@ -777,6 +785,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
+      // Reidrata também estados antigos que ainda não possuíam cycleState.
       const normalizedSettings = sanitizePomodoroSettings(parsed.settings);
       const hydratedCycleState = hydrateCycleState(parsed, normalizedSettings);
       set({
@@ -790,7 +799,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
         schemaVersion: parsed.schemaVersion ?? 1,
       });
     } catch {
-      // ignore
+      // ignorar
     }
   },
 
@@ -800,7 +809,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
 
     const { data, error } = await listPomodorosSupabase(userId);
     if (!error && data) {
-      // Map records to history items
+      // Converte os registros em itens do histórico
       const historyItems: PomodoroHistoryItem[] = data
         .filter(r => r.isComplete)
         .map(r => {
@@ -811,7 +820,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
             start: p.startedAt!,
             end: p.endedAt!,
             duration: p.duration,
-            actualDuration: p.duration, // Simplified
+            actualDuration: p.duration, // Simplificado
             isValid: p.isValid,
             invalidReason: p.invalidReason,
             studyGoal: p.studyGoal,
@@ -858,6 +867,8 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
       return;
     }
 
+    // Preferimos a configuração do servidor e usamos o padrão local quando
+    // ainda não existe uma configuração persistida para o usuário.
     const { data, error } = await getUserPomodoroSettings(userId);
 
     if (error) {
@@ -900,6 +911,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
 
   saveSettings: async (settings) => {
     const normalized = sanitizePomodoroSettings(settings);
+    // Sanitiza antes de salvar para impedir durações inválidas no próximo ciclo.
     const s = get();
     const shouldRefreshCyclePreview = !s.pomodoro && (s.cycleState.phase === 'idle' || s.cycleState.phase === 'completed');
     const adjustedCycleState: PomodoroCycleState = shouldRefreshCyclePreview
@@ -998,7 +1010,7 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => ({
   },
 }));
 
-// Listen for Auth changes
+// Escuta as alterações de autenticação
 supabase.auth.onAuthStateChange((_event, session) => {
   usePomodoroStore.getState().setUserId(session?.user?.id ?? null);
 });
@@ -1007,7 +1019,7 @@ void supabase.auth.getSession().then(({ data }) => {
   usePomodoroStore.getState().setUserId(data.session?.user?.id ?? null);
 });
 
-// try to initialize from storage
+// Tenta inicializar a partir do armazenamento
 try {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) {
@@ -1026,5 +1038,5 @@ try {
     });
   }
 } catch {
-  // ignore
+  // ignorar
 }

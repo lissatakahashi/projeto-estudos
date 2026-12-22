@@ -4,33 +4,33 @@ import type { PomodoroInvalidationReason } from './PomodoroInvalidation';
 /**
  * PomodoroHistoryItemId
  *
- * Identifier type alias for history items.
+ * Alias de tipo identificador para itens do histórico.
  */
 export type PomodoroHistoryItemId = string;
 
 /**
  * PomodoroHistoryItem
  *
- * A concise record stored when a Pomodoro session finishes or is invalidated.
- * This type is optimized for history listing and analytics (streaks, minutes).
+ * Registro resumido armazenado quando uma sessão Pomodoro termina ou é invalidada.
+ * Este tipo é otimizado para listagem do histórico e análises (sequências, minutos).
  *
- * Fields:
- * - `pomodoroHistoryItemId`: unique id for this history entry
- * - `mode`: the session mode (focus / short_break / long_break)
- * - `start` / `end`: ISO timestamps for the session period
- * - `duration`: planned duration in seconds
- * - `actualDuration`: elapsed seconds during the session
- * - `isValid`: whether session counted as valid
- * - `invalidReason`: optional reason when invalid (e.g., 'lost_focus')
- * - `studyGoal` / `studySubject`: context captured before the session began
+ * Campos:
+ * - `pomodoroHistoryItemId`: identificador único desta entrada do histórico
+ * - `mode`: modo da sessão (focus / short_break / long_break)
+ * - `start` / `end`: registros de data e hora ISO do período da sessão
+ * - `duration`: duração planejada em segundos
+ * - `actualDuration`: segundos transcorridos durante a sessão
+ * - `isValid`: indica se a sessão foi contabilizada como válida
+ * - `invalidReason`: motivo opcional quando inválida (por exemplo, 'lost_focus')
+ * - `studyGoal` / `studySubject`: contexto registrado antes do início da sessão
  */
 export type PomodoroHistoryItem = {
   pomodoroHistoryItemId: PomodoroHistoryItemId;
   mode: PomodoroMode;
   start: string; // ISO
   end: string; // ISO
-  duration: number; // seconds planned
-  actualDuration: number; // seconds elapsed
+  duration: number; // segundos planejados
+  actualDuration: number; // segundos transcorridos
   isValid: boolean;
   invalidReason?: PomodoroInvalidationReason;
   studyGoal?: string;

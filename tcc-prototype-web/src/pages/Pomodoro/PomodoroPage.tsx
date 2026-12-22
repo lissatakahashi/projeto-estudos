@@ -111,7 +111,7 @@ const PomodoroPage: React.FC = () => {
     load();
     clearExpiredSession();
     void loadSettings();
-    // visibility handlers to detect lost focus duration
+    // Manipuladores de visibilidade para detectar o tempo sem foco
     const onVisibility = () => {
       if (document.hidden) {
         hiddenAtRef.current = Date.now();
@@ -148,6 +148,7 @@ const PomodoroPage: React.FC = () => {
   useEffect(() => {
     let timer: number | undefined;
     if (pomodoro && pomodoro.status === 'running') {
+      // O store calcula o tempo restante; a página apenas agenda a atualização.
       timer = window.setInterval(() => {
         tick();
       }, 1000);
@@ -169,6 +170,7 @@ const PomodoroPage: React.FC = () => {
     callback: () => Promise<void | boolean>,
   ) => {
     if (inFlightAction) {
+      // Evita duas ações concorrentes, como iniciar e pausar no mesmo instante.
       return;
     }
 

@@ -30,6 +30,7 @@ const PomodoroAbandonmentRouteGuard: React.FC = () => {
     const previous = previousPathnameRef.current;
     if (previous === '/pomodoro' && location.pathname !== '/pomodoro') {
       const state = usePomodoroStore.getState();
+      // Protege uma sessão ativa contra saídas acidentais da tela.
       if (isPomodoroProgressAtRisk(state.pomodoro)) {
         const confirmed = window.confirm(POMODORO_EXIT_CONFIRMATION_MESSAGE);
         if (!confirmed) {

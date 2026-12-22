@@ -1,10 +1,10 @@
 /**
- * Barrel index for `src/domain/pomodoro/types/`.
+ * Índice de exportação para `src/domain/pomodoro/types/`.
  *
- * This file re-exports the canonical Pomodoro domain types. Each exported
- * file contains inline documentation explaining purpose and fields. Import
- * from the folder path `.../domain/pomodoro/types` to get the documented
- * types (e.g. `import { Pomodoro } from '.../domain/pomodoro/types'`).
+ * Este arquivo reexporta os tipos canônicos do domínio Pomodoro. Cada arquivo
+ * exportado contém documentação explicando sua finalidade e seus campos.
+ * Importe pelo caminho da pasta `.../domain/pomodoro/types` para obter os
+ * tipos documentados (por exemplo, `import { Pomodoro } from '.../domain/pomodoro/types'`).
  */
 export * from './enums/PomodoroMode';
 export * from './enums/PomodoroStatus';

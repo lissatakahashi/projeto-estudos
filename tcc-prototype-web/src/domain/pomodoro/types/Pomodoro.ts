@@ -6,35 +6,35 @@ import type { PomodoroStudyActivityMetadata } from './PomodoroStudyActivity';
 /**
  * PomodoroId
  *
- * Identifier type alias for Pomodoro sessions.
+ * Alias de tipo identificador para sessões Pomodoro.
  */
 export type PomodoroId = string;
 
 /**
  * Pomodoro
  *
- * Represents a single Pomodoro session in the application domain.
- * Fields are designed to support state persistence, anti-cheat checks
- * and UI presentation.
+ * Representa uma única sessão Pomodoro no domínio da aplicação.
+ * Os campos foram definidos para dar suporte à persistência do estado,
+ * às verificações contra trapaças e à apresentação na interface.
  *
- * Fields:
- * - `pomodoroId`: unique id for the session instance
- * - `mode`: which mode the session is in (`focus` / `short_break` / `long_break`)
- * - `status`: lifecycle status (`idle` / `running` / `paused` / `finished`)
- * - `duration`: planned duration in seconds (e.g., 25 * 60)
- * - `remaining`: seconds left until session end (decrements while running)
- * - `isValid`: whether this session is considered valid for rewards
- * - `lostFocusSeconds`: accumulated seconds where the page lost visibility
- * - `invalidReason`: optional string to explain why a session was marked invalid
- * - `startedAt` / `endedAt`: ISO timestamps for session start/end (optional)
+ * Campos:
+ * - `pomodoroId`: identificador único da instância da sessão
+ * - `mode`: modo atual da sessão (`focus` / `short_break` / `long_break`)
+ * - `status`: estado do ciclo de vida (`idle` / `running` / `paused` / `finished`)
+ * - `duration`: duração planejada em segundos (por exemplo, 25 * 60)
+ * - `remaining`: segundos restantes até o fim da sessão (diminui durante a execução)
+ * - `isValid`: indica se esta sessão é considerada válida para recompensas
+ * - `lostFocusSeconds`: segundos acumulados enquanto a página ficou sem visibilidade
+ * - `invalidReason`: texto opcional que explica por que a sessão foi invalidada
+ * - `startedAt` / `endedAt`: registros de data e hora ISO do início/fim (opcionais)
  */
 export type Pomodoro = {
   pomodoroId: PomodoroId;
   title: string;
   mode: PomodoroMode;
   status: PomodoroStatus;
-  duration: number; // planned duration in seconds
-  remaining: number; // remaining seconds
+  duration: number; // duração planejada em segundos
+  remaining: number; // segundos restantes
   isValid: boolean;
   lostFocusSeconds: number;
   invalidReason?: PomodoroInvalidationReason;

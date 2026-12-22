@@ -11,6 +11,7 @@ import type { PomodoroSettings } from '../types/PomodoroSettings';
 
 const DEFAULT_MODE: PomodoroMode = 'focus';
 
+// Calcula a próxima etapa sem alterar o estado atual do ciclo.
 export function getNextModeForActivePhase(
   activeMode: PomodoroMode,
   currentState: PomodoroCycleSnapshot,
@@ -33,6 +34,8 @@ function createRunningState(base: PomodoroCycleSnapshot, mode: PomodoroMode, set
   };
 }
 
+// Cria o estado inicial: nenhum cronômetro está em execução e o próximo foco
+// usa a duração configurada pelo usuário.
 export function createIdlePomodoroCycleState(settings: PomodoroSettings): PomodoroCycleState {
   const focusDuration = getModeDurationSeconds(settings, DEFAULT_MODE);
 
@@ -54,6 +57,8 @@ export function getNextPhaseAfterCompletion(
 ): PomodoroPhaseTransition {
   if (completedMode === 'focus') {
     const updatedFocusInCycle = currentState.focusSessionsCompletedInCycle + 1;
+    // Depois da quantidade configurada de focos, o ciclo é reiniciado com
+    // uma pausa longa; os demais focos usam pausas curtas.
     const willUseLongBreak = updatedFocusInCycle >= settings.cyclesBeforeLongBreak;
 
     return {
@@ -75,6 +80,7 @@ export function startPomodoroCycle(
   settings: PomodoroSettings,
   mode: PomodoroMode = DEFAULT_MODE,
 ): PomodoroCycleState {
+  // Iniciar uma etapa sempre recalcula sua duração a partir das configurações.
   return createRunningState(currentState, mode, settings);
 }
 
@@ -116,6 +122,7 @@ export function completeCurrentPhase(
   currentState: PomodoroCycleSnapshot,
   settings: PomodoroSettings,
 ): PomodoroCycleCompletionResult {
+  // Marca a etapa como concluída e guarda a próxima etapa para a transição.
   const completedMode = currentState.activeMode;
   const transition = getNextPhaseAfterCompletion(completedMode, currentState, settings);
 
@@ -134,6 +141,7 @@ export function completeCurrentPhase(
 }
 
 export function moveToNextPhase(currentState: PomodoroCycleSnapshot, settings: PomodoroSettings): PomodoroCycleState {
+  // A próxima etapa só começa quando a camada de estado solicita o avanço.
   const targetMode = currentState.nextMode;
   return createRunningState(currentState, targetMode, settings);
 }
